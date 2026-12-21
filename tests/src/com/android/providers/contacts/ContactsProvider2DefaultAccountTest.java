@@ -393,24 +393,23 @@ public class ContactsProvider2DefaultAccountTest extends BaseContactsProvider2Te
         AccountWithDataSet accountWithDataSet = new AccountWithDataSet(SYSTEM_CLOUD_ACCOUNT_1.name,
                 SYSTEM_CLOUD_ACCOUNT_1.type, null);
 
-        // Regardless whether account attributes is eligible for default account or not, the
-        // account is considered as the eligible since dynamic eligibility flag is disabled.
+        // Any signed-in account with contacts sync enabled is eligible, regardless of
+        // account attributes or preconfigured account types.
         mCp.getAccountAttributesManager().updateAccountAttributes(accountWithDataSet,
                 eligibleAccountAttributesForDefault, systemAccounts);
         assertEquals(
-                Arrays.asList(new Account[0]),
+                Arrays.asList(new Account[]{SYSTEM_CLOUD_ACCOUNT_1}),
                 getEligibleCloudAccountsForDefault());
 
         mCp.getAccountAttributesManager().updateAccountAttributes(accountWithDataSet,
                 ineligibleAccountAttributesForDefault, systemAccounts);
         assertEquals(
-                Arrays.asList(new Account[0]),
+                Arrays.asList(new Account[]{SYSTEM_CLOUD_ACCOUNT_1}),
                 getEligibleCloudAccountsForDefault());
 
-        // Preconfigure SYSTEM_CLOUD_ACCOUNT_1 account type to be eligible system cloud accounts.
+        // Preconfigured account types no longer restrict eligibility.
         DefaultAccountManager.setEligibleSystemCloudAccountTypesForTesting(
                 new String[]{SYSTEM_CLOUD_ACCOUNT_1.type});
-        // Only account with preconfigured account type is expected.
         assertEquals(
                 Arrays.asList(new Account[]{SYSTEM_CLOUD_ACCOUNT_1}),
                 getEligibleCloudAccountsForDefault());
@@ -476,19 +475,17 @@ public class ContactsProvider2DefaultAccountTest extends BaseContactsProvider2Te
                 Arrays.asList(new Account[]{SYSTEM_CLOUD_ACCOUNT_1}),
                 getEligibleCloudAccountsForDefault());
 
-        // Account attributes is ineligible for default account
+        // Ineligible attributes no longer restrict eligibility.
         mCp.getAccountAttributesManager().updateAccountAttributes(accountWithDataSet,
                 ineligibleAccountAttributesForDefault, systemAccounts);
 
-        // Account is expected to be default account eligible
         assertEquals(
-                Arrays.asList(new Account[0]),
+                Arrays.asList(new Account[]{SYSTEM_CLOUD_ACCOUNT_1}),
                 getEligibleCloudAccountsForDefault());
 
-        // Preconfigure SYSTEM_CLOUD_ACCOUNT_1 account type to be eligible system cloud accounts.
+        // Preconfigured account types do not restrict eligibility either.
         DefaultAccountManager.setEligibleSystemCloudAccountTypesForTesting(
                 new String[]{SYSTEM_CLOUD_ACCOUNT_1.type});
-        // Only account with preconfigured account type is expected.
         assertEquals(
                 Arrays.asList(new Account[]{SYSTEM_CLOUD_ACCOUNT_1}),
                 getEligibleCloudAccountsForDefault());

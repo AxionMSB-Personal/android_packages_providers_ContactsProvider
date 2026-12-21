@@ -20,20 +20,16 @@ import static com.android.providers.contacts.flags.Flags.enableDynamicEligibleDe
 import android.accounts.Account;
 import android.accounts.AccountManager;
 import android.content.Context;
-import android.content.res.Resources;
 import android.provider.ContactsContract;
 import android.provider.ContactsContract.RawContacts.DefaultAccount.DefaultAccountAndState;
-import android.provider.ContactsContract.Settings.AccountAttributes;
 import android.util.Log;
 
-import com.android.internal.R;
 import com.android.providers.contacts.util.NeededForTesting;
 
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 
 /**
  * A utility class to provide methods to load and set the default account.
@@ -48,7 +44,6 @@ public class DefaultAccountManager {
     private final ContactsDatabaseHelper mDbHelper;
     private final SyncSettingsHelper mSyncSettingsHelper;
     private final AccountManager mAccountManager;
-    private final AccountAttributesManager mAccountAttributesManager;
 
     DefaultAccountManager(Context context, ContactsDatabaseHelper dbHelper,
             AccountAttributesManager accountAttributesManager) {
@@ -65,20 +60,6 @@ public class DefaultAccountManager {
         mDbHelper = dbHelper;
         mSyncSettingsHelper = syncSettingsHelper;
         mAccountManager = accountManager;
-        mAccountAttributesManager = accountAttributesManager;
-    }
-
-    private static synchronized Set<String> getPreconfiguredSystemAccountTypes(Context context) {
-        if (sEligibleSystemCloudAccountTypes == null) {
-            sEligibleSystemCloudAccountTypes = new HashSet<>();
-
-            Resources resources = Resources.getSystem();
-            String[] accountTypesArray =
-                    resources.getStringArray(R.array.config_rawContactsEligibleDefaultAccountTypes);
-
-            sEligibleSystemCloudAccountTypes.addAll(Arrays.asList(accountTypesArray));
-        }
-        return sEligibleSystemCloudAccountTypes;
     }
 
     @NeededForTesting
@@ -208,39 +189,9 @@ public class DefaultAccountManager {
     }
 
     private boolean isEligibleSystemCloudAccount(Account account, Account[] systemAccounts) {
-        if (account == null) {
-            return false;
-        }
-
-        return getPreconfiguredSystemAccountTypes(mContext).contains(account.type)
-                || isEligibleCloudAccountByAttributes(account, systemAccounts);
-    }
-
-    private boolean isEligibleCloudAccountByAttributes(Account account, Account[] systemAccounts) {
-        if (!enableDynamicEligibleDefaultAccount()) {
-            return false;
-        }
-
-        if (!android.provider.Flags.newAccountAttributesApiEnabled()) {
-            Log.w(TAG, "Unable to get the account attribute as account attributes API is disabled");
-            return false;
-        }
-
-        AccountWithDataSet accountWithDataSet = new AccountWithDataSet(account.name, account.type,
-                null);
-        Long accountAttributes = mAccountAttributesManager.getAccountAttributes(accountWithDataSet,
-                systemAccounts);
-        if (accountAttributes == null) {
-            Log.w(TAG, "Unable to get the account attribute");
-            return false;
-        }
-
-        // An eligible cloud account should support syncing up contacts, and the account type should
-        // not contain contacts with custom data type.
-        return ((accountAttributes & AccountAttributes.ATTRIBUTE_DATA_ORIGIN_CLOUD) != 0)
-                && ((accountAttributes & AccountAttributes.ATTRIBUTE_SYNC_MODE_UP_SYNC) != 0)
-                && ((accountAttributes & AccountAttributes.ATTRIBUTE_DATA_TYPE_CUSTOM_DECLARED)
-                == 0);
+        // Allow any signed-in account with contacts sync enabled to be selected as the
+        // default account.
+        return account != null;
     }
 
     private DefaultAccountAndState getDefaultAccountFromDb() {

@@ -1217,6 +1217,8 @@ public class MoveRawContactsTest extends BaseContactsProvider2Test {
     @EnableFlags({Flags.FLAG_DISABLE_MOVE_TO_INELIGIBLE_DEFAULT_ACCOUNT_FLAG})
     @DisableFlags({Flags.FLAG_DISABLE_CP2_ACCOUNT_MOVE_FLAG})
     public void testMoveLocalToIneligibleCloudAccount_disableIneligibleAccountMove_flagOn() {
+        // With dynamic eligibility, an account is ineligible when contacts sync is off.
+        Mockito.when(mSyncSettingsHelper.isSyncOff(DEST_ACCOUNT)).thenReturn(true);
         mActor.setAccounts(new Account[]{DEST_ACCOUNT});
         setDefaultAccountManagerAccounts(new Account[]{
                 DEST_ACCOUNT,
@@ -1364,6 +1366,8 @@ public class MoveRawContactsTest extends BaseContactsProvider2Test {
     @EnableFlags({Flags.FLAG_DISABLE_MOVE_TO_INELIGIBLE_DEFAULT_ACCOUNT_FLAG})
     @DisableFlags({Flags.FLAG_DISABLE_CP2_ACCOUNT_MOVE_FLAG})
     public void testMoveSimToIneligibleCloudAccount_disableIneligibleAccountMove_flagOn() {
+        // With dynamic eligibility, an account is ineligible when contacts sync is off.
+        Mockito.when(mSyncSettingsHelper.isSyncOff(DEST_ACCOUNT)).thenReturn(true);
         mActor.setAccounts(new Account[]{DEST_ACCOUNT});
         setDefaultAccountManagerAccounts(new Account[]{
                 DEST_ACCOUNT,

@@ -327,22 +327,21 @@ public class DefaultAccountManagerTest extends BaseContactsProvider2Test {
     public void testPushDca_dcaWasUnknown_tryPushNonSystemCloudAccount() {
         setAccounts(new Account[]{SYSTEM_CLOUD_ACCOUNT_1, NON_SYSTEM_CLOUD_ACCOUNT_1});
 
-        // Only SYSTEM_CLOUD_ACCOUNT_1 is eligible to be set as cloud default account.
-        assertEquals(List.of(SYSTEM_CLOUD_ACCOUNT_1),
+        // Any account with sync enabled is eligible to be set as cloud default account.
+        assertEquals(List.of(SYSTEM_CLOUD_ACCOUNT_1, NON_SYSTEM_CLOUD_ACCOUNT_1),
                 mDefaultAccountManager.getEligibleCloudAccounts());
 
         assertEquals(DefaultAccountAndState.ofNotSet(),
                 mDefaultAccountManager.pullDefaultAccount());
 
-        // Try to set the DCA to be an account which is not a system cloud account, which should
-        // fail.
+        // Try to set the DCA to be a non-system cloud account, which should succeed.
         assertTrue(mDefaultAccountManager.tryPushDefaultAccount(
                 DefaultAccountAndState.ofCloud(NON_SYSTEM_CLOUD_ACCOUNT_1)));
         assertEquals(DefaultAccountAndState.ofCloud(NON_SYSTEM_CLOUD_ACCOUNT_1),
                 mDefaultAccountManager.pullDefaultAccount());
 
         // Cloud account eligible for default accounts doesn't change.
-        assertEquals(List.of(SYSTEM_CLOUD_ACCOUNT_1),
+        assertEquals(List.of(SYSTEM_CLOUD_ACCOUNT_1, NON_SYSTEM_CLOUD_ACCOUNT_1),
                 mDefaultAccountManager.getEligibleCloudAccounts());
 
     }
@@ -376,7 +375,7 @@ public class DefaultAccountManagerTest extends BaseContactsProvider2Test {
     public void testPushDca_dcaWasCloud_tryPushNonSystemCloudAccount() {
         setAccounts(new Account[]{SYSTEM_CLOUD_ACCOUNT_1, NON_SYSTEM_CLOUD_ACCOUNT_1});
 
-        assertEquals(List.of(SYSTEM_CLOUD_ACCOUNT_1),
+        assertEquals(List.of(SYSTEM_CLOUD_ACCOUNT_1, NON_SYSTEM_CLOUD_ACCOUNT_1),
                 mDefaultAccountManager.getEligibleCloudAccounts());
 
         mDbHelper.setDefaultAccount(SYSTEM_CLOUD_ACCOUNT_1.name, SYSTEM_CLOUD_ACCOUNT_1.type);
@@ -384,8 +383,7 @@ public class DefaultAccountManagerTest extends BaseContactsProvider2Test {
                 DefaultAccountAndState.ofCloud(SYSTEM_CLOUD_ACCOUNT_1),
                 mDefaultAccountManager.pullDefaultAccount());
 
-        // Try to set the DCA to be an account which is not a system cloud account, which should
-        // fail.
+        // Try to set the DCA to be a non-system cloud account, which should succeed.
         assertTrue(mDefaultAccountManager.tryPushDefaultAccount(
                 DefaultAccountAndState.ofCloud(NON_SYSTEM_CLOUD_ACCOUNT_1)));
         assertEquals(
@@ -393,7 +391,7 @@ public class DefaultAccountManagerTest extends BaseContactsProvider2Test {
                 mDefaultAccountManager.pullDefaultAccount());
 
         // Cloud account eligible for default accounts doesn't change.
-        assertEquals(List.of(SYSTEM_CLOUD_ACCOUNT_1),
+        assertEquals(List.of(SYSTEM_CLOUD_ACCOUNT_1, NON_SYSTEM_CLOUD_ACCOUNT_1),
                 mDefaultAccountManager.getEligibleCloudAccounts());
     }
 
@@ -424,24 +422,24 @@ public class DefaultAccountManagerTest extends BaseContactsProvider2Test {
         }
 
         setAccounts(new Account[]{NON_SYSTEM_CLOUD_ACCOUNT_1});
-        assertEquals(List.of(),
+        assertEquals(List.of(NON_SYSTEM_CLOUD_ACCOUNT_1),
                 mDefaultAccountManager.getEligibleCloudAccounts());
 
         AccountWithDataSet accountWithDataSet = new AccountWithDataSet(
                 NON_SYSTEM_CLOUD_ACCOUNT_1.name, NON_SYSTEM_CLOUD_ACCOUNT_1.type, null);
 
-        // Test case: Initially, without any mock, attributes are null. Account is not eligible.
-        assertEquals("Account should not be eligible if attributes are null",
-                List.of(), mDefaultAccountManager.getEligibleCloudAccounts());
+        // Signed-in accounts with contacts sync enabled are eligible regardless of attributes.
+        assertEquals("Account should be eligible when sync is enabled",
+                List.of(NON_SYSTEM_CLOUD_ACCOUNT_1),
+                mDefaultAccountManager.getEligibleCloudAccounts());
 
-        // Test case: Account has CLOUD but is missing UP_SYNC. Should not be eligible.
         Mockito.when(mAccountAttributesManager.getAccountAttributes(eq(accountWithDataSet),
                 any())).thenReturn(
                 AccountAttributes.ATTRIBUTE_DATA_ORIGIN_CLOUD);
-        assertEquals("Account with only CLOUD attribute should be ineligible",
-                List.of(), mDefaultAccountManager.getEligibleCloudAccounts());
+        assertEquals("Account with only CLOUD attribute should still be eligible",
+                List.of(NON_SYSTEM_CLOUD_ACCOUNT_1),
+                mDefaultAccountManager.getEligibleCloudAccounts());
 
-        // Test case: Account has both CLOUD and UP_SYNC. This is the success condition.
         Mockito.when(mAccountAttributesManager.getAccountAttributes(eq(accountWithDataSet),
                 any())).thenReturn(
                 AccountAttributes.ATTRIBUTE_DATA_ORIGIN_CLOUD
@@ -450,29 +448,29 @@ public class DefaultAccountManagerTest extends BaseContactsProvider2Test {
                 List.of(NON_SYSTEM_CLOUD_ACCOUNT_1),
                 mDefaultAccountManager.getEligibleCloudAccounts());
 
-        // Test case: Account has CLOUD and the disqualifying CUSTOM_DECLARED. Ineligible.
         Mockito.when(mAccountAttributesManager.getAccountAttributes(eq(accountWithDataSet),
                 any())).thenReturn(
                 AccountAttributes.ATTRIBUTE_DATA_ORIGIN_CLOUD
                         | AccountAttributes.ATTRIBUTE_DATA_TYPE_CUSTOM_DECLARED);
-        assertEquals("Account with CUSTOM_DECLARED attribute should be ineligible",
-                List.of(), mDefaultAccountManager.getEligibleCloudAccounts());
+        assertEquals("Account with CUSTOM_DECLARED attribute should still be eligible",
+                List.of(NON_SYSTEM_CLOUD_ACCOUNT_1),
+                mDefaultAccountManager.getEligibleCloudAccounts());
 
-        // Test case: Account has all three attributes. Still ineligible due to CUSTOM_DECLARED.
         Mockito.when(mAccountAttributesManager.getAccountAttributes(eq(accountWithDataSet),
                 any())).thenReturn(
                 AccountAttributes.ATTRIBUTE_DATA_ORIGIN_CLOUD
                         | AccountAttributes.ATTRIBUTE_SYNC_MODE_UP_SYNC
                         | AccountAttributes.ATTRIBUTE_DATA_TYPE_CUSTOM_DECLARED);
-        assertEquals("Account with CUSTOM_DECLARED attribute should be ineligible even with others",
-                List.of(), mDefaultAccountManager.getEligibleCloudAccounts());
+        assertEquals("Account with CUSTOM_DECLARED attribute should still be eligible",
+                List.of(NON_SYSTEM_CLOUD_ACCOUNT_1),
+                mDefaultAccountManager.getEligibleCloudAccounts());
 
-        // Test case: Account has UP_SYNC but is missing CLOUD. Should not be eligible.
         Mockito.when(mAccountAttributesManager.getAccountAttributes(eq(accountWithDataSet),
                 any())).thenReturn(
                 AccountAttributes.ATTRIBUTE_SYNC_MODE_UP_SYNC);
-        assertEquals("Account with only UP_SYNC attribute should be ineligible",
-                List.of(), mDefaultAccountManager.getEligibleCloudAccounts());
+        assertEquals("Account with only UP_SYNC attribute should still be eligible",
+                List.of(NON_SYSTEM_CLOUD_ACCOUNT_1),
+                mDefaultAccountManager.getEligibleCloudAccounts());
     }
 
     private void createSimAccount(Account account) {
